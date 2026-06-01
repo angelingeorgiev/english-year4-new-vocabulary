@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Vocabulary Study</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0f0e17;--surf:#1a1929;--surf2:#22203a;--surf3:#2c2a45;
+  --acc1:#e8c547;--acc2:#5b8dee;--green:#52d68a;--red:#ff6b6b;
+  --text:#fffffe;--muted:#a7a9be;--r:14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 14px 80px;}
+
+header{width:100%;max-width:700px;padding:28px 0 18px;text-align:center;}
+header h1{font-family:'Playfair Display',serif;font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:-.02em;}
+header p{color:var(--muted);font-size:.83rem;margin-top:4px;font-weight:300;}
+
+/* Deck tabs */
+.deck-tabs{display:flex;gap:7px;width:100%;max-width:500px;background:var(--surf);
+  padding:5px;border-radius:12px;margin-bottom:16px;}
+.dtab{flex:1;padding:9px 8px;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;
+  font-size:.77rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted);
+  line-height:1.3;text-align:center;transition:all .2s;}
+.dtab.on-sp{background:var(--acc1);color:#0f0e17;}
+.dtab.on-sbi{background:var(--acc2);color:#fff;}
+
+/* Mode tabs */
+.mode-tabs{display:flex;gap:7px;width:100%;max-width:500px;margin-bottom:22px;}
+.mtab{flex:1;padding:10px;border:1.5px solid rgba(255,255,255,.1);border-radius:12px;
+  font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:500;cursor:pointer;
+  background:var(--surf);color:var(--muted);transition:all .2s;text-align:center;}
+.mtab.on{color:var(--text);border-color:rgba(255,255,255,.3);background:var(--surf2);}
+
+/* ─── SHARED PANELS ─── */
+.panel{width:100%;max-width:500px;display:none;}
+.panel.on{display:block;}
+
+/* ─── FLASHCARD PANEL ─── */
+.prog-wrap{margin-bottom:20px;}
+.prog-labels{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:6px;}
+.prog-bg{height:5px;background:var(--surf2);border-radius:10px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:10px;transition:width .4s;}
+.fill-sp{background:var(--acc1);}.fill-sbi{background:var(--acc2);}
+
+.card-area{perspective:1100px;margin-bottom:0;}
+.card-wrap{cursor:pointer;user-select:none;}
+.card-inner{position:relative;height:264px;transform-style:preserve-3d;
+  transition:transform .5s cubic-bezier(.4,0,.2,1);}
+.card-inner.flip{transform:rotateY(180deg);}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:var(--r);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:26px 24px;text-align:center;}
+.face-f{background:var(--surf);border:1px solid rgba(255,255,255,.08);}
+.face-b{background:var(--surf2);border:1px solid rgba(255,255,255,.11);transform:rotateY(180deg);}
+.clabel{font-size:.65rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px;opacity:.42;}
+.cword{font-family:'Playfair Display',serif;font-size:clamp(1.2rem,4vw,1.85rem);font-weight:700;line-height:1.2;}
+.cpos{font-size:.76rem;font-style:italic;color:var(--muted);margin-top:6px;}
+.cpage{position:absolute;bottom:13px;right:16px;font-size:.65rem;color:var(--muted);opacity:.48;}
+.chint{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);
+  font-size:.65rem;color:var(--muted);opacity:.36;white-space:nowrap;}
+.ctrans{font-family:'Playfair Display',serif;font-size:clamp(.95rem,3vw,1.4rem);
+  font-style:italic;line-height:1.35;}
+.face-f::before{content:'';position:absolute;top:0;left:26px;right:26px;height:3px;border-radius:0 0 4px 4px;}
+.sp-card .face-f::before{background:var(--acc1);}
+.sbi-card .face-f::before{background:var(--acc2);}
+
+.fnav{display:flex;align-items:center;justify-content:center;gap:13px;margin-top:18px;}
+.nbtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.12);
+  background:var(--surf);color:var(--text);font-size:1.1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .16s;}
+.nbtn:hover{border-color:rgba(255,255,255,.3);transform:scale(1.08);}
+.nbtn:disabled{opacity:.2;cursor:not-allowed;transform:none;}
+.nctr{font-size:.82rem;color:var(--muted);min-width:72px;text-align:center;}
+
+.verdict{display:flex;gap:9px;margin-top:13px;}
+.vbtn{flex:1;padding:10px;border-radius:11px;border:1px solid rgba(255,255,255,.1);
+  font-family:'DM Sans',sans-serif;font-size:.79rem;font-weight:500;cursor:pointer;
+  background:transparent;transition:all .16s;}
+.vbtn:hover{transform:translateY(-1px);}
+.vknow{color:var(--green);border-color:#52d68a44;}
+.vknow:hover{background:#52d68a18;}
+.vlearn{color:var(--red);border-color:#ff6b6b44;}
+.vlearn:hover{background:#ff6b6b18;}
+
+.fstats{display:flex;gap:7px;margin-top:11px;}
+.fpill{flex:1;padding:8px 5px;background:var(--surf);border-radius:9px;
+  text-align:center;font-size:.69rem;color:var(--muted);}
+.fpill b{display:block;font-size:1.05rem;font-family:'Playfair Display',serif;margin-bottom:1px;}
+.cg{color:var(--green)}.cr{color:var(--red)}.cy{color:var(--acc1)}.cb{color:var(--acc2);}
+
+.faction{display:flex;gap:7px;margin-top:10px;}
+.abtn{flex:1;padding:9px;border-radius:9px;border:1px solid rgba(255,255,255,.09);
+  background:var(--surf);color:var(--muted);font-family:'DM Sans',sans-serif;
+  font-size:.74rem;cursor:pointer;transition:all .16s;}
+.abtn:hover{color:var(--text);border-color:rgba(255,255,255,.22);}
+
+.f-done{display:none;flex-direction:column;align-items:center;
+  text-align:center;padding:40px 16px;}
+.f-done h2{font-family:'Playfair Display',serif;font-size:1.6rem;margin:12px 0 8px;}
+.f-done p{color:var(--muted);font-size:.86rem;margin-bottom:22px;}
+.rbtn{padding:11px 26px;border-radius:10px;border:none;font-family:'DM Sans',sans-serif;
+  font-size:.86rem;font-weight:600;cursor:pointer;transition:transform .16s;}
+.rbtn:hover{transform:scale(1.05);}
+.rbtn-sp{background:var(--acc1);color:#0f0e17;}
+.rbtn-sbi{background:var(--acc2);color:#fff;}
+
+/* ─── MATCH PANEL ─── */
+.match-setup{margin-bottom:20px;}
+.match-setup h2{font-family:'Playfair Display',serif;font-size:1.15rem;margin-bottom:14px;}
+.setup-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.setup-row label{font-size:.8rem;color:var(--muted);white-space:nowrap;}
+.setup-row select{background:var(--surf2);color:var(--text);
+  border:1px solid rgba(255,255,255,.15);border-radius:8px;
+  padding:6px 10px;font-family:'DM Sans',sans-serif;font-size:.8rem;cursor:pointer;}
+.mbtn{padding:11px 20px;border-radius:10px;border:none;font-family:'DM Sans',sans-serif;
+  font-size:.83rem;font-weight:600;cursor:pointer;transition:all .17s;}
+.mbtn:hover{transform:translateY(-2px);}
+.mbtn-sp{background:var(--acc1);color:#0f0e17;}
+.mbtn-sbi{background:var(--acc2);color:#fff;}
+.mbtn-ghost{background:var(--surf2);color:var(--muted);
+  border:1px solid rgba(255,255,255,.1);}
+.mbtn-ghost:hover{color:var(--text);}
+.mbtn-sm{padding:8px 14px;font-size:.76rem;}
+
+.match-game{display:none;}
+.match-game.on{display:block;}
+
+.mhdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.mhdr-l{font-family:'Playfair Display',serif;font-size:1rem;}
+.mhdr-r{font-size:.76rem;color:var(--muted);}
+
+.timer-bar{width:100%;height:5px;background:var(--surf2);border-radius:5px;
+  margin-bottom:14px;overflow:hidden;}
+.timer-fill{height:100%;border-radius:5px;transition:width 1s linear;}
+.tf-sp{background:var(--acc1);}.tf-sbi{background:var(--acc2);}
+
+.mscores{display:flex;gap:7px;margin-bottom:14px;}
+.msp{flex:1;padding:7px 5px;background:var(--surf);border-radius:9px;
+  text-align:center;font-size:.68rem;color:var(--muted);}
+.msp b{display:block;font-size:1rem;font-family:'Playfair Display',serif;margin-bottom:1px;}
+
+/* THE MATCH GRID — two equal columns */
+.match-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+  margin-bottom:14px;
+}
+.mi{
+  padding:11px 10px;border-radius:11px;
+  border:1.5px solid rgba(255,255,255,.1);
+  background:var(--surf);cursor:pointer;
+  font-size:.79rem;line-height:1.4;text-align:center;
+  transition:all .17s;user-select:none;
+  min-height:50px;display:flex;align-items:center;justify-content:center;
+}
+.mi.eng{font-family:'DM Sans',sans-serif;font-weight:500;}
+.mi.bul{font-family:'Playfair Display',serif;font-style:italic;font-size:.76rem;}
+.mi:hover:not(.done):not(.bad){
+  border-color:rgba(255,255,255,.28);background:var(--surf2);transform:scale(1.02);}
+.mi.sel-e{border-color:var(--acc1);background:rgba(232,197,71,.13);color:var(--acc1);}
+.mi.sel-b{border-color:var(--acc2);background:rgba(91,141,238,.13);color:var(--acc2);}
+.mi.done{border-color:var(--green);background:rgba(82,214,138,.1);
+  color:var(--green);cursor:default;animation:mpop .32s ease;}
+.mi.bad{border-color:var(--red);background:rgba(255,107,107,.1);animation:mshake .38s ease;}
+
+@keyframes mpop{0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes mshake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-7px)}40%{transform:translateX(7px)}
+  60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+.mbtns{display:flex;gap:7px;}
+
+.m-result{display:none;flex-direction:column;align-items:center;
+  text-align:center;padding:36px 14px;}
+.m-result.on{display:flex;}
+.m-result h2{font-family:'Playfair Display',serif;font-size:1.6rem;margin:10px 0 7px;}
+.m-result p{color:var(--muted);font-size:.84rem;margin-bottom:20px;}
+.m-result .btn-row{display:flex;gap:8px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Vocabulary <em>Study</em></h1>
+  <p>English → Bulgarian · Angelin Georgiev</p>
+</header>
+
+<!-- Deck selector -->
+<div class="deck-tabs">
+  <button class="dtab on-sp" id="dtab-sp" onclick="switchDeck('sp')">
+    🔍 The Silent Patient<br><span style="font-weight:300;font-size:.69rem">Alex Michaelides</span>
+  </button>
+  <button class="dtab" id="dtab-sbi" onclick="switchDeck('sbi')">
+    🎨 Surrounded by Idiots<br><span style="font-weight:300;font-size:.69rem">Thomas Erikson</span>
+  </button>
+</div>
+
+<!-- Mode selector -->
+<div class="mode-tabs">
+  <button class="mtab on" id="mtab-flash" onclick="setMode('flash')">🃏 Flashcards</button>
+  <button class="mtab"    id="mtab-match" onclick="setMode('match')">🔗 Match</button>
+</div>
+
+<!-- ══ FLASHCARD PANEL ══ -->
+<div class="panel on" id="panel-flash">
+
+  <div class="prog-wrap">
+    <div class="prog-labels">
+      <span id="pl">Card 1 / <span id="ptot">—</span></span>
+      <span id="ppct">0%</span>
+    </div>
+    <div class="prog-bg"><div class="prog-fill fill-sp" id="pfill" style="width:0%"></div></div>
+  </div>
+
+  <div id="flash-body">
+    <div class="card-area sp-card" id="card-area">
+      <div class="card-wrap" onclick="flipCard()">
+        <div class="card-inner" id="card-inner">
+          <div class="face face-f">
+            <div class="clabel">English</div>
+            <div class="cword" id="cword">—</div>
+            <div class="cpos"  id="cpos"></div>
+            <div class="chint">tap to reveal · Space to flip</div>
+            <div class="cpage" id="cpf"></div>
+          </div>
+          <div class="face face-b">
+            <div class="clabel">Български</div>
+            <div class="ctrans" id="ctrans">—</div>
+            <div class="cpage" id="cpb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fnav">
+      <button class="nbtn" id="nprev" onclick="navigate(-1)">←</button>
+      <div class="nctr"><span id="ncur">1</span> / <span id="ntot">—</span></div>
+      <button class="nbtn" id="nnext" onclick="navigate(1)">→</button>
+    </div>
+
+    <div class="verdict">
+      <button class="vbtn vlearn" onclick="markCard(false)">✗ Still learning</button>
+      <button class="vbtn vknow"  onclick="markCard(true)">✓ Got it!</button>
+    </div>
+
+    <div class="fstats">
+      <div class="fpill"><b class="cg" id="sk">0</b>Got it</div>
+      <div class="fpill"><b class="cr" id="sl">0</b>Learning</div>
+      <div class="fpill"><b class="cy" id="sr">—</b>Left</div>
+      <div class="fpill"><b class="cb" id="ss">0</b>Streak 🔥</div>
+    </div>
+
+    <div class="faction">
+      <button class="abtn" onclick="shuffleDeck()">🔀 Shuffle</button>
+      <button class="abtn" onclick="reviewWrong()">🔁 Review learning</button>
+      <button class="abtn" onclick="restartDeck()">↺ Restart</button>
+    </div>
+  </div>
+
+  <div class="f-done" id="fdone">
+    <div style="font-size:3rem">🎉</div>
+    <h2>Deck Complete!</h2>
+    <p id="fdonemsg"></p>
+    <button class="rbtn rbtn-sp" id="fdonebtn" onclick="restartDeck()">Study Again</button>
+  </div>
+
+</div><!-- /panel-flash -->
+
+<!-- ══ MATCH PANEL ══ -->
+<div class="panel" id="panel-match">
+
+  <!-- Setup screen -->
+  <div class="match-setup" id="msetup">
+    <h2>Match Exercise</h2>
+    <div class="setup-row">
+      <label>Pairs per round:</label>
+      <select id="npairs">
+        <option value="6">6 pairs</option>
+        <option value="8" selected>8 pairs</option>
+        <option value="10">10 pairs</option>
+        <option value="12">12 pairs</option>
+      </select>
+      <span id="deck-size-info" style="font-size:.76rem;color:var(--muted);margin-left:auto;"></span>
+    </div>
+    <div class="setup-row" style="gap:8px;">
+      <button class="mbtn mbtn-sp" id="mstart-all" onclick="startMatch(false)">▶ Start — full deck</button>
+      <button class="mbtn mbtn-ghost" id="mstart-learn" onclick="startMatch(true)">🔁 Learning list only</button>
+    </div>
+  </div>
+
+  <!-- Game screen -->
+  <div class="match-game" id="mgame">
+    <div class="mhdr">
+      <span class="mhdr-l" id="mroundlbl">Round 1</span>
+      <span class="mhdr-r" id="mprogress">0 / 0 matched</span>
+    </div>
+
+    <div class="timer-bar"><div class="timer-fill tf-sp" id="mtfill"></div></div>
+
+    <div class="mscores">
+      <div class="msp"><b class="cg" id="mc">0</b>Correct</div>
+      <div class="msp"><b class="cr" id="mw">0</b>Wrong</div>
+      <div class="msp"><b class="cy" id="mt">—</b>Time</div>
+      <div class="msp"><b class="cb" id="mstr">0</b>Streak 🔥</div>
+    </div>
+
+    <div class="match-grid" id="mgrid"></div>
+
+    <div class="mbtns">
+      <button class="mbtn mbtn-ghost mbtn-sm" style="flex:1" onclick="skipRound()">⏭ Skip</button>
+      <button class="mbtn mbtn-ghost mbtn-sm" style="flex:1" onclick="endMatch()">✕ End</button>
+    </div>
+  </div>
+
+  <!-- Result screen -->
+  <div class="m-result" id="mresult">
+    <div style="font-size:2.8rem" id="mresult-emoji">🎉</div>
+    <h2 id="mresult-title">Round done!</h2>
+    <p id="mresult-msg"></p>
+    <div class="btn-row">
+      <button class="mbtn mbtn-sp" id="mnext-btn" onclick="nextRound()">Next Round →</button>
+      <button class="mbtn mbtn-ghost" onclick="endMatch()">End</button>
+    </div>
+  </div>
+
+</div><!-- /panel-match -->
+
+<script>
+
+// ══ DATA ═══════════════════════════════════════════════════════════
+const DECKS = {
+  sp: {
+    name: "The Silent Patient",
+    accent: "#e8c547",
+    fillClass: "fill-sp",
+    areaClass: "deck-sp",
+    restartClass: "restart-sp",
+    cards: [
+      [0, "pretentious", "надут"],
+      [0, "slick [slik]", "хитър, ловък"],
+      [0, "visceral [‘visərəl]", "интуитивен"],
+      [0, "notoriety", "известност"],
+      [0, "rivulet(s) [rivjulit]", "поточе(та)"],
+      [0, "glint [glint]", "(про)блясвам"],
+      [0, "gestation", "обмисляне"],
+      [0, "adj. painstakingly [peins¸teikiηli]", "прилежно"],
+      [0, "adj. protacted", "продължителен, провлачен"],
+      [0, "v. decried [dɪˈkraɪd]", "порицан"],
+      [0, "adj. prurient [pruəriənt]", "скверен, похотлив"],
+      [0, "adj. macabre", "страховит"],
+      [0, "v. herded", "движа се вкупом"],
+      [0, "adj. frantic", "трескав"],
+      [0, "phr v. to take a dim view of smth", "гледам с неодобрение на нещо"],
+      [0, "adv. swayed [sweid]", "повлиян"],
+      [0, "n. hearsay [hiəsei]", "слух"],
+      [0, "adj. forensic", "съдебен"],
+      [0, "adv. bluntly", "дръзко, без церемонии"],
+      [0, "n. manifestation", "проява"],
+      [0, "adj. boastful", "който обича да се хвали"],
+      [0, "fucked up", "объркан (емоционално)"],
+      [0, "n. volley", "удар"],
+      [0, "v. trotted", "изказвам набързо"],
+      [0, "adj. primordial", "първоначален, праисторически"],
+      [0, "adj. edgy", "с ръб"],
+      [0, "adj. arbitrary [a:bitrəri]", "произволен"],
+      [0, "adj. benign [binain]", "добър, благоприятен"],
+      [0, "innocuous [inɔkjuəs]", "безопасен"],
+      [0, "n. rein [rein]", "свобода"],
+      [0, "adj. stern [stə:n ]", "строг, непреклонен"],
+      [0, "v. pelt", "замервам с"],
+      [0, "n. twig(s)", "клонки"],
+      [0, "adj. slanting [sla:ntiη]", "наклонен"],
+      [0, "adv. psychically [saikikəli]", "психически"],
+      [0, "internalize", "интернализирам; усвоявам вътрешно"],
+      [0, "v. introjected [intədzekt]", "вмятам, подхвърлям"],
+      [0, "adj. searing", "нетърпим"],
+      [0, "adj. murky", "съмнителен"],
+      [0, "ill-difined", "неточно определена"],
+      [0, "n. plump", "пълничък, причтно закръглен"],
+      [0, "n. vocation", "признание, професия"],
+      [0, "v. defecate [defi¸keit]", "изхвърлям изпражнения, aкам"],
+      [0, "n. botched [bɔtʃd]", "нескопосан"],
+      [0, "n. recrimination", "контраобвинение"],
+      [0, "i. make no bones about", "не се притсняваше да"],
+      [0, "n. rumbling(s) [rʌmbliη]", "слухове"],
+      [0, "v. get axed", "закривам"],
+      [0, "v. perched on", "поставен, кацнал"],
+      [0, "crude [kru:d]", "груб"],
+      [0, "adj. jangling [dʒæηglin]", "звънлив"],
+      [0, "inclination", "наклон"],
+      [0, "v. beckon [bekən]", "повиквам"],
+      [0, "adj. mildew [mildju:]", "плесен"],
+      [0, "v. frisk", "претърсвам (за оръжие и пр.)"],
+      [0, "v. sedated", "под въздейстеието на успокоителни"],
+      [0, "v. etched [ etʃd]", "гравиран"],
+      [0, "adj. glistening [glisnin]", "блестящ"],
+      [0, "to be on about", "да се занимава с (говоря за нещо)"],
+      [0, "v. impale [impeil]", "пронизвам"],
+      [0, "adv. slyly", "хитро, лукаво"],
+      [0, "n. pool cue", "билярдна щека"],
+      [0, "adj. bizzare", "странен"],
+      [0, "adj. incongruous", "неуместен, неподходящ"],
+      [0, "n. oboe", "обой"],
+      [0, "adj. lilting", "мелодичен"],
+      [0, "n. casting vote", "решаващ глас"],
+      [0, "adv. discordantly", "фалшиво, нехармонично"],
+      [0, "adj. battered [bætəd]", "очукан, разрушен"],
+      [0, "v. huddled [hʌdld]", "сгушени един до друг"],
+      [0, "adv. merely [miəli]", "просто"],
+      [0, "n. faltering [ɔ:ltəriη]", "залитане, препъване"],
+      [0, "v. nudge", "побутвам с лакът"],
+      [0, "adj. predetermined [pri:di´tə:mind]", "предопределен"],
+      [0, "n. ambivalance", "двойнственост"],
+      [0, "v. engendered", "пораждам, предизвиквам"],
+      [0, "countertransference", "контрапренос"],
+      [0, "wrench of (something)", "неочакван прилив на (нещо)"],
+      [0, "adv. dispiritedly", "унило, с потиснато настроение"],
+      [0, "n. pang [pæη]", "силна болка"],
+      [0, "n, blackbird", "кос"],
+      [0, "next of kin", "най-близък роднина"],
+      [0, "n. pint(s) [paint]", "халба бира"],
+      [0, "adj. dingy [dindzi]", "мръсен"],
+      [0, "adj. quizzical", "чудат, своеобразен"],
+      [0, "v. pestering [pestəriη]", "дотягам, тормозя"],
+      [0, "v. congregate [kɔηgri¸geit]", "събирам"],
+      [0, "adj. perfunctory [pəfʌηкtəri]", "повърхностен, небрежен"],
+      [0, "adj. arch (smile)", "дяволита усмивка"],
+      [0, "infidelity [infideliti]", "невярност, изневяра"],
+      [0, "auspicious [ɔ:spiʃəs]", "благоприятен"],
+      [0, "shrink", "психиатър"],
+      [0, "n. stint", "уговорена работа"],
+      [0, "exuberance [ig´zju:bərəns]", "разкош, повишено настроение"],
+      [0, "v. protest", "заявявам тържествено"],
+      [0, "scarcely [skɛəsli]", "едва, едвам"],
+      [0, "luminous [lu:minəs]", "блестящ, ярък"],
+      [0, "n. threshold [θreʃould]", "праг"],
+      [0, "v.. thawing [θrəuiη]", "отпускам се, сргявам се (за човек)"],
+      [0, "v. summon up", "събирам сили"],
+      [0, "n. unselfconsciousness", "непринуденост"],
+      [0, "n. whim", "прищявка, каприз"],
+      [0, "n. hindsight [haindsait]", "ретроспекция"],
+      [0, "adj. dank", "усоен, влажен"],
+      [0, "n. registry office", "Сужба по гражданско състояние"],
+      [0, "n. daisies", "маргаритки"],
+      [0, "n. orchards", "овощни градини"],
+      [0, "adj. flimsy", "крехък"],
+      [0, "v. drift", "блуждая"],
+      [0, "adj. stillborn", "мъртвороден"],
+      [0, "adj. sacrilegious", "светотатство"],
+      [0, "n. dismay", "тревога"],
+      [0, "adj. palpable", "осезаем"],
+      [0, "v. sprawled", "разпрострян"],
+      [0, "n. revulsion [rivʌlʃən]", "погнуса, отвращение"],
+      [0, "adj. soppy", "мокър, подгизнал"],
+      [0, "n. preamble", "преамбюл"],
+      [0, "adj. anguished", "измъчен"],
+      [0, "v. wagged", "размахвам"],
+      [0, "v. broach", "подхващам (на въпрос)"],
+      [0, "get one’s bearings", "да се ориентира"],
+      [0, "adj. on the sly", "потайно, крадешком"],
+      [0, "adj. ruffled", "разстроен"],
+      [0, "ambled in", "влизам бавно"],
+      [0, "adj. compassionate", "страдателен"],
+      [0, "scrum = scrimmage", "(в) сблъсък"],
+      [0, "v. distorting", "изкривяващ"],
+      [0, "v. towered over s.o.", "извисявам се над някого"],
+      [0, "v. lumber off", "тътря се"],
+      [0, "v. throb", "туптя, пулсирам"],
+      [0, "n. temple", "слепоочие"],
+      [0, "n. tell-tale symptoms", "характерни симптоми"],
+      [0, "v. attuned", "пригаждам, в синхрон"],
+      [0, "adj. oustretched", "изпънат"],
+      [0, "n. lunge", "скок"],
+      [0, "n. swab [swɔb]", "мед. тампон"],
+      [0, "v. remedied", "(из) лекувам"],
+      [0, "v. wince", "потрепвам (от болка)"],
+      [0, "v. tut", "цъкам (ц..ц!)"],
+      [0, "n. court martial", "съдебни документи"],
+      [0, "v. transgressed", "нарушавам, престъпвам граница"],
+      [0, "v. leap out", "изкачам"],
+      [0, "adj. merited", "заслужен, справедлив"],
+      [0, "n. rustling [rʌslin]", "шумолене"],
+      [0, "adj. pungent", "остър"],
+      [0, "v. cradled", "прегръщам"],
+      [0, "n. bowel movement", "изхождане по голяма нужда"],
+      [0, "adj. unquenchable [ʌnkwentʃəbl]", "неутолим"],
+      [0, "n. dread", "страх"],
+      [0, "n. incense [insens]", "тамян"],
+      [0, "n. tattered", "дрипав, окъсан"],
+      [0, "adv. furtively", "потайно, лукаво"],
+      [0, "adv. begrudgingly", "неохотно"],
+      [0, "n. cellist [tʃelist]", "виолончелист"],
+      [0, "v. clamber [klæmbə]", "катеря се"],
+      [0, "v. lash oneself to", "връзвам за"],
+      [0, "n. slate", "плоча (за писане)"],
+      [0, "concerted effort", "съгласувано усилие"],
+      [0, "adv. compulsively", "принудително, натрапчиво"],
+      [0, "adj. inept", "неуместен"],
+      [0, "n. infidelity", "изневяра, невярност"],
+      [0, "v. feigning", "преструвам се (на)"],
+      [0, "v. diverging", "разклонявам се"],
+      [0, "v. preening", "перча се, надувам се"],
+      [0, "n. fringe(s)", "ъгъл, край"],
+      [0, "v. prostrate [prɔstreit]", "падам на колене, унижавам се"],
+      [0, "n. remorse", "угризения"],
+      [0, "adj. indignant", "непристоен, незаслужаващ"],
+      [0, "clandestine [klændestin]", "потаен"],
+      [0, "v. groping", "проучвам, търся"],
+      [0, "adj. murky", "подозрителен"],
+      [0, "v. pervaded", "проникнал, просмукан"],
+      [0, "withering look", "унищожителен поглед"],
+      [0, "make one flinch", "кара човек да се гърчи"],
+      [0, "adj. scalding", "изгарящ, парещ"],
+      [0, "v. mutilate [mju:tileit]", "осакатявам"],
+      [0, "adj. ashen", "бледен, пепелив"],
+      [0, "n. ferocity", "ярост, жестокост"],
+      [0, "n. bloke", "индивид, човек"],
+      [0, "adj. repulsive", "неприятен, антипатичен"],
+      [0, "beckon s.o. over", "каня някого да дойде"],
+      [0, "adj. gruff", "груб (поведение)"],
+      [0, "adj. speckled", "луничав, на петна"],
+      [0, "n. candid", "непринудена снимка"],
+      [0, "adj.stifling [staifliη]", "задушлив"],
+      [0, "v. loathed", "ненавиждам"],
+      [0, "v. sprung", "изненадвам някого"],
+      [0, "v. dreading", "боя се от, страхувам се от"],
+      [0, "adv. profusely", "изобилно"],
+      [0, "v. garbled [ga:bl ]", "променям, преиначвам"],
+      [0, "n. heath", "пустош"],
+      [0, "n. weeping willow", "плачеща върба"],
+      [0, "dappled", "на петна, шарен"],
+      [0, "prosaic", "прозаичен, делничен"],
+      [0, "contentment", "удовлетворение, доволство"],
+      [0, "aback", "изненадан (taken aback — смаян)"],
+      [0, "beneficiary", "бенефициент, облагодетелстван"],
+      [0, "confines", "граници, предели"],
+      [0, "sullen", "мрачен, намусен"],
+      [0, "paternal", "бащин, бащински"],
+      [0, "obstinate", "упорит, инат"],
+      [0, "ivy", "бръшлян"],
+      [0, "encroach", "навлизам, посягам"],
+      [0, "concussion", "сътресение на мозъка"],
+      [0, "gingerly", "внимателно, предпазливо"],
+      [0, "shrill", "пронизителен, остър (за звук)"],
+      [0, "quivered", "треперех, потрепервах"],
+      [0, "oxygen canister", "кислородна бутилка"],
+      [0, "feverishly", "трескаво, лихорадъчно"],
+      [0, "darted up", "стрелнах се нагоре"],
+      [0, "scornfully", "презрително"],
+      [0, "mockery", "подигравка, присмех"],
+      [0, "thwat", "удар, плясък"],
+      [0, "ad nauseam", "до втръсване, безкрайно"],
+      [0, "stoned out", "натрескан (под въздействие на дрога)"],
+      [0, "concoct", "измислям, скалъпвам"],
+      [0, "incriminating", "уличаващ, обвинителен"],
+      [0, "flat", "апартамент"],
+      [0, "wry", "ироничен, саркастичен"],
+      [0, "tinge with", "оцветявам леко; примесен с"],
+      [0, "n. bore", "напаст, отегчителен човек"],
+      [0, "contempt", "презрение, пренебрежение"],
+      [0, "prickliness", "раздразнителност, ядливост"],
+      [0, "put one off", "отблъсквам, разочаровам"],
+      [0, "psychotherapist", "психотерапевт"],
+      [0, "slumped", "свлечен, паднал"],
+      [0, "bloodied", "окървавен"],
+      [0, "unsettling", "обезпокоителен, тревожен"],
+      [0, "incongruous", "неуместен, несъответстващ"],
+      [0, "reproachful", "укорителен, с укор"],
+      [0, "ripple", "вълнички; трептене"],
+      [0, "blobs", "петна, капки"],
+      [0, "repulsion", "отвращение, погнуса"],
+      [0, "covet", "желая страстно, жадувам"],
+      [0, "extant", "съществуващ, запазен"],
+      [0, "loophole", "вратичка (правна)"],
+      [0, "twit", "вратичка"],
+      [0, "deus ex machina", "“gold from the machine”; нещо което е невъзможно, бива решено"],
+      [0, "jolt [dzoult]", "изненада, шок"],
+      [0, "loan shark", "кожодер (човек, който дава пари на заем срещу висока лихва)"],
+      [0, "spiny shrubs", "бодливи храсти"],
+      [0, "vain", "суетен; напразен"],
+      [0, "alluding", "намеквам, алюдирам"],
+      [0, "snide", "подмолен, злобен"],
+      [0, "whirring", "бръмчене, жужене"],
+      [0, "discard", "изхвърлям, отхвърлям"],
+      [0, "cascading", "каскадиращ, преливащ се"],
+      [0, "scale", "мащаб; скала; люспа"],
+      [0, "resounded", "отеквах, ехтях"],
+      [0, "n. cowerdice [kaʊədɪs]", "малодушие, страхливост"],
+      [0, "v. square", "съгласувам (с някого)"],
+      [0, "derisive", "подигравателен, присмехулен"],
+      [0, "deep-etched", "дълбоко врязан, изгравиран"],
+      [0, "plumbers", "водопроводчици"],
+      [0, "snub", "пренебрежение; отхвърлям"],
+      [0, "placating", "успокоявам, умиротворявам"],
+      [0, "n. trump card", "коз"],
+      [0, "cacophony of noise", "какофония от шум"],
+      [0, "jolly", "весел, оживен"],
+      [0, "bangers", "колбаси; стари коли (брит.)"],
+      [0, "whacked", "изтощен, съсипан"],
+      [0, "guffaw", "силен смях, кикот"],
+      [0, "relish", "удоволствие; наслаждавам се"],
+      [0, "meagre", "оскъден, мизерен"],
+      [0, "concur", "съгласявам се"],
+      [0, "appraisal", "оценка, преценка"],
+      [0, "mouthfuls", "хапки, глътки"],
+      [0, "borderlines", "гранични случаи"],
+      [0, "vigilant", "бдителен, нащрек"],
+      [0, "swadle", "повивам, свивам"],
+      [0, "pothead", "наркоман (пушач на марихуана)"],
+      [0, "squirm", "гърча се, въртя се неловко"],
+      [0, "adj. unruly", "бурен, непокорен"],
+      [0, "tarty-looking", "вулгарно изглеждащ"],
+      [0, "tot over", "сумирам, събирам"],
+      [0, "improbably", "невероятно, малко вероятно"],
+      [0, "commandeer", "реквизирам, завземам"],
+      [0, "prussian blue", "берлинско синьо"],
+      [0, "sable brushes", "четки за рисуване"],
+      [0, "cadmium", "кадмий"],
+      [0, "n. reverie", "замисленост"],
+      [0, "adj. discernible [dɪsɜːnəbəl]", "забележим"],
+      [0, "inane", "безсмислен, глупав"],
+      [0, "chatter", "бърборя, дрънкам"],
+      [0, "piqued", "възбуждам любопитство"],
+      [0, "coy", "свенлив"]
+    ]
+  },
+  sbi: {
+    name: "Surrounded by Idiots",
+    accent: "#5b8dee",
+    fillClass: "fill-sbi",
+    areaClass: "deck-sbi",
+    restartClass: "restart-sbi",
+    cards: [
+      [1, "biases", "предразсъдъци, пристрастия"],
+      [3, "blatant", "явен, безсрамен"],
+      [3, "blunders", "груби грешки, промашки"],
+      [4, "solitude", "самота, уединение"],
+      [4, "behaviour patterns", "модели на поведение"],
+      [5, "pigeonhole", "слагам в категория; класифицирам тясно"],
+      [7, "bone of contention", "ябълка на раздора; спорен въпрос"],
+      [7, "traits", "черти на характера, особености"],
+      [8, "hey presto", "хоп-ля!; изведнъж"],
+      [8, "the latter", "последният (от споменатите); вторият"],
+      [10, "swindlers", "мошеници, измамници"],
+      [10, "moderated", "умерен, сдържан"],
+      [14, "vitality", "жизненост, енергия"],
+      [14, "lengthy", "продължителен, дълъг"],
+      [14, "reluctant", "нежелаещ, неохотен"],
+      [14, "prudent", "разумен, предпазлив"],
+      [16, "choleric", "холеричен, избухлив"],
+      [17, "to the fore", "на преден план; в центъра на вниманието"],
+      [17, "confounded", "объркан, смаян"],
+      [18, "blunt", "директен, рязък"],
+      [18, "frills", "излишни уточнения; украшения"],
+      [18, "trot out", "изтъквам, изкарвам (аргументи)"],
+      [18, "humdrum", "монотонен, скучен, еднообразен"],
+      [18, "slog", "упорита работа; тежко усилие"],
+      [20, "malicious", "злонамерен, злобен"],
+      [20, "unsympathetic", "студен, безчувствен"],
+      [20, "sluggishness", "бавност, мудност, вялост"],
+      [21, "spur", "подтиквам, стимулирам"],
+      [21, "detests", "мрази, отвращава се от"],
+      [21, "intrinsic", "присъщ, вътрешно свойствен"],
+      [24, "countenance", "изражение на лицето; мина"],
+      [24, "farfetched", "пресилен, неправдоподобен"],
+      [25, "undaunted", "безстрашен, неустрашим"],
+      [26, "full throttle", "с пълна мощност; на пълни обороти"],
+      [28, "sanguine", "оптимистичен; сангвиник"],
+      [28, "thesaurus", "тезаурус; речник на синоними"],
+      [28, "merriment", "веселие, радост"],
+      [30, "unabashedly", "безсрамно, без притеснение"],
+      [37, "phlegmatic", "флегматичен, спокоен, безстрастен"],
+      [38, "pester", "дотягам, тормозя"],
+      [38, "frolics", "лудории; игриво се гаври"],
+      [41, "hullabaloo", "врява, шум и суматоха"],
+      [41, "in the lurch", "на произвола на съдбата; в затруднение"],
+      [42, "selflessness", "безкористност, себеотрицание"],
+      [43, "brewing", "назряващ, зреещ (за неприятности)"],
+      [44, "ingenuity", "изобретателност, находчивост"],
+      [44, "predictability", "предвидимост"],
+      [46, "lend a hand", "помагам, подавам ръка"],
+      [47, "thoughtfulness", "внимателност, загриженост"],
+      [48, "cold snap", "студена вълна; внезапно застудяване"],
+      [52, "ethos", "етос; ценностна система"],
+      [52, "charisma", "харизма"],
+      [54, "persuasive", "убедителен, завладяващ"],
+      [56, "aptitude", "способност, дарба, склонност"],
+      [56, "conventions", "установени норми; условности"],
+      [58, "jinxed", "прокълнат; хронично нещастен"],
+      [58, "boisterous", "шумен, бурен, необуздан"],
+      [64, "thought-provoking", "провокиращ размисъл"],
+      [66, "perspective", "перспектива; гледна точка"],
+      [70, "unequivocal", "недвусмислен, категоричен"],
+      [72, "groundbreaking", "революционен, новаторски"],
+      [76, "leisurely", "бавен и спокоен; без бързане"],
+      [78, "antics", "закачки, лудории"],
+      [82, "reliable", "надежден, сигурен"],
+      [86, "sabotage", "саботирам; саботаж"],
+      [88, "striking", "забележителен, поразителен"],
+      [92, "fundamental", "фундаментален, основен"],
+      [94, "collective", "колективен; колектив"],
+      [100, "meticulous", "педантичен, изключително внимателен"],
+      [102, "melancholic", "меланхоличен, тъжен"],
+      [104, "pedantic", "педантичен, прекалено точен"],
+      [104, "scrutinize", "изследвам внимателно; проверявам"],
+      [106, "apprehensive", "тревожен, опасяващ се"],
+      [108, "diligent", "усърден, трудолюбив"],
+      [108, "fastidious", "взискателен, придирчив"],
+      [110, "nuance", "нюанс, фина разлика"],
+      [112, "aloof", "дистанциран, хладен, сдържан"],
+      [112, "nitpick", "придирвам се към дреболии"],
+      [114, "reproach", "упреквам; укор"],
+      [114, "indecisive", "нерешителен"],
+      [116, "cynicism", "цинизъм"],
+      [118, "perceptive", "проницателен, наблюдателен"],
+      [120, "demeanor", "държание, поведение"],
+      [122, "assertive", "самоуверен, настойчив"],
+      [122, "volatile", "избухлив, непостоянен"],
+      [124, "forthright", "прям, директен"],
+      [126, "reciprocal", "взаимен, реципрочен"],
+      [126, "idiosyncrasy", "идиосинкразия; особеност, причуда"],
+      [128, "condescending", "снизходителен, покровителствен"],
+      [130, "vindictive", "злопаметен, отмъстителен"],
+      [130, "impulsive", "импулсивен"],
+      [132, "confrontational", "конфронтационен, предизвикателен"],
+      [134, "tactful", "тактичен"],
+      [136, "resilient", "устойчив; бързо възстановяващ се"],
+      [138, "composure", "самообладание, спокойствие"],
+      [140, "compromise", "компромис; правя компромис"],
+      [142, "candour", "откровеност, искреност"],
+      [144, "antagonism", "антагонизъм, враждебност"],
+      [146, "integrity", "почтеност, морална устойчивост"],
+      [148, "misconception", "погрешно схващане, заблуда"],
+      [150, "adaptability", "адаптивност, приспособимост"],
+      [150, "indispensable", "незаменим, необходим"]
+    ]
+  }
+};
+
+// ══ STATE ══════════════════════════════════════════════════════════
+let curDeck = 'sp';
+let curMode = 'flash';
+
+// — Flash state —
+let fCards = [], fIdx = 0, fFlipped = false;
+let fKnown = new Set(), fLearn = new Set(), fStreak = 0;
+
+// — Match state —
+let mPool = [], mRound = 0, mPairs = [];
+let mSelEl = null, mSelType = null;
+let mCorrect = 0, mWrong = 0, mStreak = 0, mMatched = 0;
+let mTimerId = null, mTimeLeft = 0, mTotalTime = 0;
+
+// ══ DECK SWITCH ════════════════════════════════════════════════════
+function switchDeck(id) {
+  curDeck = id;
+  ['sp','sbi'].forEach(d => {
+    const t = document.getElementById('dtab-' + d);
+    t.className = 'dtab' + (d === id ? (' on-' + d) : '');
+  });
+  document.getElementById('pfill').className = 'prog-fill fill-' + id;
+  document.getElementById('card-area').className = 'card-area ' + id + '-card';
+  document.getElementById('fdonebtn').className = 'rbtn rbtn-' + id;
+  document.getElementById('mstart-all').className = 'mbtn mbtn-' + id;
+  const c = DECKS[id].cards.length;
+  document.getElementById('deck-size-info').textContent = c + ' cards';
+  // Set match timer fill color
+  document.getElementById('mtfill').className = 'timer-fill tf-' + id;
+  // Set match next button color
+  document.getElementById('mnext-btn').className = 'mbtn mbtn-' + id;
+
+  restartDeck();
+  endMatch();
+}
+
+// ══ MODE SWITCH ════════════════════════════════════════════════════
+function setMode(m) {
+  curMode = m;
+  ['flash','match'].forEach(x => {
+    document.getElementById('mtab-' + x).className = 'mtab' + (x === m ? ' on' : '');
+    document.getElementById('panel-' + x).className = 'panel' + (x === m ? ' on' : '');
+  });
+}
+
+// ══ FLASHCARD LOGIC ════════════════════════════════════════════════
+function restartDeck() {
+  fCards = [...DECKS[curDeck].cards];
+  fIdx = 0; fFlipped = false;
+  fKnown = new Set(); fLearn = new Set(); fStreak = 0;
+  showFlashBody(true);
+  renderCard();
+  updateFStats();
+}
+
+function showFlashBody(show) {
+  document.getElementById('flash-body').style.display = show ? '' : 'none';
+  document.getElementById('fdone').style.display = show ? 'none' : 'flex';
+}
+
+function shuffleDeck() {
+  for (let i = fCards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [fCards[i], fCards[j]] = [fCards[j], fCards[i]];
+  }
+  fIdx = 0; fFlipped = false;
+  document.getElementById('card-inner').classList.remove('flip');
+  renderCard();
+}
+
+function reviewWrong() {
+  if (!fLearn.size) { alert("No cards marked 'Still learning' yet!"); return; }
+  const indices = [...fLearn];
+  fCards = indices.map(i => fCards[i]);
+  fKnown = new Set(); fLearn = new Set(); fStreak = 0; fIdx = 0; fFlipped = false;
+  document.getElementById('card-inner').classList.remove('flip');
+  renderCard(); updateFStats();
+}
+
+function renderCard() {
+  const [page, word, trans] = fCards[fIdx];
+  const pm = word.match(/^(adj|adv|n|v|i|phr)[v.]?\s*\.?\s*/i);
+  document.getElementById('cword').textContent = pm ? word.slice(pm[0].length) : word;
+  document.getElementById('cpos').textContent = pm ? pm[0].trim() : '';
+  document.getElementById('ctrans').textContent = trans;
+  const pg = page ? 'p. ' + page : '';
+  document.getElementById('cpf').textContent = pg;
+  document.getElementById('cpb').textContent = pg;
+  document.getElementById('ncur').textContent = fIdx + 1;
+  document.getElementById('ntot').textContent = fCards.length;
+  document.getElementById('ptot').textContent = fCards.length;
+  document.getElementById('nprev').disabled = fIdx === 0;
+  document.getElementById('nnext').disabled = fIdx === fCards.length - 1;
+  updateFProgress();
+}
+
+function flipCard() {
+  fFlipped = !fFlipped;
+  document.getElementById('card-inner').classList.toggle('flip', fFlipped);
+}
+
+function navigate(dir) {
+  const n = fIdx + dir;
+  if (n < 0 || n >= fCards.length) return;
+  fIdx = n; fFlipped = false;
+  document.getElementById('card-inner').classList.remove('flip');
+  renderCard();
+}
+
+function markCard(isKnown) {
+  if (isKnown) { fKnown.add(fIdx); fLearn.delete(fIdx); fStreak++; }
+  else         { fLearn.add(fIdx); fKnown.delete(fIdx); fStreak = 0; }
+  updateFStats();
+  if (fIdx < fCards.length - 1) {
+    setTimeout(() => navigate(1), 240);
+  } else {
+    setTimeout(() => {
+      showFlashBody(false);
+      document.getElementById('fdonemsg').textContent =
+        'All ' + fCards.length + ' cards reviewed. Got it: ' + fKnown.size +
+        ' · Still learning: ' + fLearn.size;
+    }, 360);
+  }
+}
+
+function updateFStats() {
+  document.getElementById('sk').textContent = fKnown.size;
+  document.getElementById('sl').textContent = fLearn.size;
+  document.getElementById('sr').textContent = Math.max(0, fCards.length - fKnown.size - fLearn.size);
+  document.getElementById('ss').textContent = fStreak;
+}
+
+function updateFProgress() {
+  const done = fKnown.size + fLearn.size;
+  const pct = fCards.length ? Math.round(done / fCards.length * 100) : 0;
+  document.getElementById('pfill').style.width = pct + '%';
+  document.getElementById('ppct').textContent = pct + '%';
+  document.getElementById('pl').innerHTML =
+    'Card ' + (fIdx + 1) + ' / <span id="ptot">' + fCards.length + '</span>';
+}
+
+// ══ MATCH LOGIC ════════════════════════════════════════════════════
+function startMatch(learnOnly) {
+  const all = DECKS[curDeck].cards;
+  if (learnOnly) {
+    if (!fLearn.size) {
+      alert('No cards in your learning list yet!\nGo to Flashcards, study some cards and mark them "Still learning" first.');
+      return;
+    }
+    mPool = [...fLearn].map(i => fCards[i] || all[i]).filter(Boolean);
+    if (!mPool.length) mPool = [...all];
+  } else {
+    mPool = [...all];
+  }
+  // Shuffle pool
+  for (let i = mPool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [mPool[i], mPool[j]] = [mPool[j], mPool[i]];
+  }
+  mRound = 0; mCorrect = 0; mWrong = 0; mStreak = 0;
+
+  document.getElementById('msetup').style.display = 'none';
+  document.getElementById('mresult').className = 'm-result';
+  document.getElementById('mgame').className = 'match-game on';
+
+  loadRound();
+}
+
+function loadRound() {
+  const size = parseInt(document.getElementById('npairs').value);
+  const start = (mRound * size) % mPool.length;
+  mPairs = [];
+  for (let i = 0; i < size; i++) mPairs.push(mPool[(start + i) % mPool.length]);
+  mMatched = 0; mSelEl = null; mSelType = null;
+
+  // Timer
+  mTotalTime = size * 8;
+  mTimeLeft = mTotalTime;
+  clearInterval(mTimerId);
+  document.getElementById('mtfill').style.transition = 'none';
+  document.getElementById('mtfill').style.width = '100%';
+  setTimeout(() => {
+    document.getElementById('mtfill').style.transition = 'width 1s linear';
+    mTimerId = setInterval(tickTimer, 1000);
+  }, 50);
+
+  document.getElementById('mroundlbl').textContent = 'Round ' + (mRound + 1);
+  document.getElementById('mprogress').textContent = '0 / ' + mPairs.length + ' matched';
+  document.getElementById('mt').textContent = mTotalTime + 's';
+  updateMScores();
+  buildGrid();
+}
+
+function tickTimer() {
+  mTimeLeft = Math.max(0, mTimeLeft - 1);
+  const pct = (mTimeLeft / mTotalTime) * 100;
+  document.getElementById('mtfill').style.width = pct + '%';
+  document.getElementById('mt').textContent = mTimeLeft + 's';
+  if (mTimeLeft <= 0) {
+    clearInterval(mTimerId);
+    document.querySelectorAll('.mi:not(.done)').forEach(el => el.classList.add('bad'));
+    setTimeout(() => showResult(false), 850);
+  }
+}
+
+function buildGrid() {
+  const grid = document.getElementById('mgrid');
+  grid.innerHTML = '';
+
+  const engList = [...mPairs].sort(() => Math.random() - .5);
+  const bulList = [...mPairs].sort(() => Math.random() - .5);
+
+  for (let i = 0; i < mPairs.length; i++) {
+    // English cell
+    const e = document.createElement('div');
+    e.className = 'mi eng';
+    e.dataset.key = engList[i][1];
+    e.dataset.side = 'eng';
+    const pm = engList[i][1].match(/^(adj|adv|n|v|i|phr)[v.]?\s*\.?\s*/i);
+    e.textContent = pm ? engList[i][1].slice(pm[0].length) : engList[i][1];
+    e.onclick = () => pick(e);
+    grid.appendChild(e);
+
+    // Bulgarian cell
+    const b = document.createElement('div');
+    b.className = 'mi bul';
+    b.dataset.key = bulList[i][1];
+    b.dataset.side = 'bul';
+    b.textContent = bulList[i][2];
+    b.onclick = () => pick(b);
+    grid.appendChild(b);
+  }
+}
+
+function pick(el) {
+  if (el.classList.contains('done') || el.classList.contains('bad')) return;
+
+  const side = el.dataset.side;
+
+  // Clicking same side — move selection to new item
+  if (mSelEl && mSelType === side) {
+    mSelEl.classList.remove('sel-e', 'sel-b');
+    mSelEl = el;
+    mSelType = side;
+    el.classList.add(side === 'eng' ? 'sel-e' : 'sel-b');
+    return;
+  }
+
+  // First pick
+  if (!mSelEl) {
+    mSelEl = el;
+    mSelType = side;
+    el.classList.add(side === 'eng' ? 'sel-e' : 'sel-b');
+    return;
+  }
+
+  // Second pick — different side — check match
+  const engEl = side === 'eng' ? el : mSelEl;
+  const bulEl = side === 'bul' ? el : mSelEl;
+  const match = engEl.dataset.key === bulEl.dataset.key;
+
+  engEl.classList.remove('sel-e', 'sel-b');
+  bulEl.classList.remove('sel-e', 'sel-b');
+  mSelEl = null; mSelType = null;
+
+  if (match) {
+    engEl.classList.add('done');
+    bulEl.classList.add('done');
+    mMatched++; mCorrect++; mStreak++;
+    document.getElementById('mprogress').textContent = mMatched + ' / ' + mPairs.length + ' matched';
+    updateMScores();
+    if (mMatched === mPairs.length) {
+      clearInterval(mTimerId);
+      setTimeout(() => showResult(true), 380);
+    }
+  } else {
+    engEl.classList.add('bad');
+    bulEl.classList.add('bad');
+    mWrong++; mStreak = 0;
+    updateMScores();
+    setTimeout(() => {
+      engEl.classList.remove('bad');
+      bulEl.classList.remove('bad');
+    }, 650);
+  }
+}
+
+function updateMScores() {
+  document.getElementById('mc').textContent = mCorrect;
+  document.getElementById('mw').textContent = mWrong;
+  document.getElementById('mstr').textContent = mStreak;
+}
+
+function showResult(success) {
+  clearInterval(mTimerId);
+  const timeUsed = mTotalTime - mTimeLeft;
+  const total = mCorrect + mWrong;
+  const acc = total ? Math.round(mCorrect / total * 100) : 100;
+  const allSeen = ((mRound + 1) * parseInt(document.getElementById('npairs').value)) >= mPool.length;
+
+  document.getElementById('mresult-emoji').textContent = success ? '🎉' : '⏰';
+  document.getElementById('mresult-title').textContent = success ? 'Round Complete!' : "Time's Up!";
+  document.getElementById('mresult-msg').textContent =
+    (success ? (timeUsed + 's · ') : '') + 'Accuracy: ' + acc + '%' +
+    (allSeen ? ' · All cards seen!' : '');
+  document.getElementById('mnext-btn').textContent = allSeen ? '▶ Play Again' : 'Next Round →';
+
+  document.getElementById('mgame').className = 'match-game';
+  document.getElementById('mresult').className = 'm-result on';
+}
+
+function nextRound() {
+  mRound++;
+  const size = parseInt(document.getElementById('npairs').value);
+  if ((mRound * size) >= mPool.length) {
+    // re-shuffle for another pass
+    for (let i = mPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [mPool[i], mPool[j]] = [mPool[j], mPool[i]];
+    }
+    mRound = 0;
+  }
+  document.getElementById('mresult').className = 'm-result';
+  document.getElementById('mgame').className = 'match-game on';
+  loadRound();
+}
+
+function skipRound() {
+  clearInterval(mTimerId);
+  mRound++;
+  const size = parseInt(document.getElementById('npairs').value);
+  if ((mRound * size) >= mPool.length) mRound = 0;
+  loadRound();
+}
+
+function endMatch() {
+  clearInterval(mTimerId);
+  document.getElementById('mgame').className = 'match-game';
+  document.getElementById('mresult').className = 'm-result';
+  document.getElementById('msetup').style.display = '';
+}
+
+// ══ KEYBOARD ═══════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (curMode !== 'flash') return;
+  if (e.key === 'ArrowLeft')  navigate(-1);
+  if (e.key === 'ArrowRight') navigate(1);
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+  if (e.key === '1') markCard(false);
+  if (e.key === '2') markCard(true);
+});
+
+// ══ INIT ═══════════════════════════════════════════════════════════
+switchDeck('sp');
+
+</script>
+</body>
+</html>
